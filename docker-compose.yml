@@ -1,0 +1,18 @@
+services:
+  seedstream:
+    build: .
+    image: seedstream:latest
+    container_name: seedstream
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # 只监听本机, 由反代/Caddy 对外提供 HTTPS
+      - "45678:45678/tcp"       # BT 入站 TCP
+      - "45678:45678/udp"       # BT 入站 UDP (uTP + DHT) — 云安全组也要放行 TCP+UDP
+    volumes:
+      - ./data:/data            # 下载数据量大, 宿主机上勿纳入每日备份
+    environment:
+      - RUST_LOG=info
+      - SEEDSTREAM_DATA_DIR=/data
+      - SEEDSTREAM_BT_PORT=45678
+      # 公网部署务必设置访问令牌 (去掉注释并改成你自己的随机字符串):
+      # - SEEDSTREAM_TOKEN=change-me-to-a-random-string
