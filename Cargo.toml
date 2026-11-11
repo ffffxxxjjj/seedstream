@@ -1,0 +1,36 @@
+[package]
+name = "seedstream"
+version = "0.5.1"
+edition = "2024"
+description = "Self-hosted torrent-to-HTTP streaming server: paste a magnet link, watch in your browser."
+license = "MIT"
+
+[dependencies]
+librqbit = "9.0.1"
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tower-http = { version = "0.6", features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4", features = ["derive", "env"] }
+anyhow = "1"
+bytes = "1"
+futures-util = "0.3"
+http-body-util = "0.1"
+tokio-util = { version = "0.7", features = ["io"] }
+mime_guess = "2"
+reqwest = { version = "0.12", default-features = false, features = ["stream", "json", "rustls-tls-manual-roots"] }
+# librqbit 经 crypto-hash 间接依赖 openssl-sys；musl 静态编译时强制 vendored 从源码编 OpenSSL
+openssl-sys = { version = "0.9", features = ["vendored"] }
+percent-encoding = "2.3.2"
+url = "2"
+libc = "0.2"
+librqbit-core = "9.0.1"
+maxminddb = "0.32.0"
+
+[dev-dependencies]
+sha1 = "0.11.0"
+tempfile = "3.27.0"
+tokio = { version = "1", features = ["full"] }
