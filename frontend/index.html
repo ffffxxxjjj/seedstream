@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SeedStream · 种子云播</title>
+<style>
+  /* Apple Human Interface Guidelines - iOS 深色模式
+     语义色 | iOS 字阶 | 8pt 间距网格 */
+  :root{
+    --sys-bg:#000;
+    --sys-group:#1c1c1e;
+    --sys-group2:#2c2c2e;
+    --separator:rgba(84,84,88,.65);
+    --label:#fff;
+    --label2:rgba(235,235,245,.6);
+    --label3:rgba(235,235,245,.3);
+    --blue:#0a84ff;
+    --green:#30d158; --orange:#ff9f0a; --red:#ff453a;
+    --tabbar-h:calc(66px + env(safe-area-inset-bottom));
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+    background:var(--sys-bg); color:var(--label);
+    font-size:17px; line-height:1.4;
+    -webkit-font-smoothing:antialiased;
+  }
+  .bg-glow{display:none}
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px calc(var(--tabbar-h) + 24px)}
+
+  header{padding:32px 0 8px}
+  header .row{display:flex;align-items:center;margin-bottom:8px}
+  .logo{display:none}
+  header h1{font-size:34px;font-weight:700;letter-spacing:-.4px}
+  header h1 small{display:block;font-size:15px;font-weight:400;color:var(--label2);margin-top:4px}
+  .net-pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--label2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+
+  .page{display:none}
+  .page.active{display:block}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;
+    background:rgba(28,28,30,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border-top:.5px solid var(--separator);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar button{flex:1;border:none;background:none;color:var(--label3);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:10px 0 8px;font-size:10px;font-weight:500;font-family:inherit;min-height:56px}
+  .tabbar button svg{width:26px;height:26px}
+  .tabbar button.active{color:var(--blue)}
+
+  .section-head{margin:32px 8px 12px}
+  .section-head h2{font-size:22px;font-weight:700;letter-spacing:-.3px}
+  .section-head p{font-size:13px;color:var(--label2);margin-top:4px}
+
+  .seg{display:flex;background:var(--sys-group);border-radius:10px;padding:2px;margin:0 0 16px}
+  .seg button{flex:1;border:none;background:none;color:var(--label2);
+    font-size:15px;font-weight:600;padding:10px;border-radius:8px;cursor:pointer;font-family:inherit}
+  .seg button.active{background:var(--sys-group2);color:var(--label)}
+  .add-card{background:var(--sys-group);border-radius:14px;padding:20px;margin-bottom:12px}
+  .add-card h2{font-size:17px;font-weight:600;margin-bottom:14px}
+  .add-row{display:flex;gap:8px}
+  .add-row input{flex:1;background:var(--sys-group2);border:none;border-radius:10px;
+    padding:14px;color:var(--label);font-size:17px;outline:none;min-width:0;font-family:inherit}
+  .add-row input:focus{outline:2px solid var(--blue);outline-offset:-2px}
+  .add-row input::placeholder{color:var(--label3)}
+  .btn{border:none;cursor:pointer;font-weight:600;border-radius:10px;
+    padding:14px 20px;font-size:17px;font-family:inherit;white-space:nowrap}
+  .btn:active{opacity:.6}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-ghost{background:var(--sys-group2);color:var(--blue)}
+  .btn-danger{background:transparent;color:var(--red)}
+  .add-sub{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .add-sub .btn{padding:11px 16px;font-size:15px}
+  .hint{font-size:13px;color:var(--label2);line-height:1.6}
+  .file-label{cursor:pointer}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+
+  .sys-card{background:var(--sys-group);border-radius:14px;padding:4px 16px;margin-bottom:12px}
+  .sys-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:.5px solid var(--separator)}
+  .sys-row:last-child{border-bottom:none}
+  .sys-row .k{font-size:15px;flex:none}
+  .sys-row .v{font-size:15px;color:var(--label2);font-variant-numeric:tabular-nums;flex:none;text-align:right;min-width:80px}
+  .sys-row .v small{font-size:13px}
+  .disk-card{background:var(--sys-group);border-radius:14px;padding:16px;margin-bottom:8px;min-height:118px}
+  .cpu-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .cpu-row .k{font-size:13px;color:var(--label2);flex:none}
+  .cpu-row .v{font-size:15px;font-weight:600;min-width:64px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+  .disk-cols{display:flex;margin-bottom:12px}
+  .disk-cols>div{flex:1;min-width:0}
+  .disk-cols .k{font-size:13px;color:var(--label2);margin-bottom:4px}
+  .disk-cols .v{display:inline-block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;min-width:76px}
+
+  /* 种子分组: iOS 分组列表 */
+  .grid{display:flex;flex-direction:column;gap:16px}
+  .tgroup{background:var(--sys-group);border-radius:14px;overflow:hidden}
+  .tgroup .thead{padding:16px}
+  .tgroup .thead .tt{font-size:17px;font-weight:600;line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tgroup .thead .ts{font-size:13px;color:var(--label2);margin-top:6px;font-variant-numeric:tabular-nums}
+  .tgroup .prow{padding:0 16px 16px}
+  .progress{height:6px;background:var(--sys-group2);border-radius:99px;overflow:hidden}
+  .progress i{display:block;height:100%;border-radius:99px;background:var(--blue)}
+  .tmeta{display:flex;border-top:.5px solid var(--separator)}
+  .tmeta>div{flex:1;padding:12px 8px;text-align:center}
+  .tmeta>div+div{border-left:.5px solid var(--separator)}
+  .tmeta .k{font-size:11px;color:var(--label3);margin-bottom:4px}
+  .tmeta .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .tactions{display:flex;border-top:.5px solid var(--separator)}
+  .tactions button{flex:1;border:none;background:none;color:var(--blue);cursor:pointer;
+    font-size:17px;padding:14px;font-family:inherit;min-height:48px}
+  .tactions button:active{background:var(--sys-group2)}
+  .tactions button+button{border-left:.5px solid var(--separator)}
+  .tactions button.danger{color:var(--red)}
+  .tactions button.primary{font-weight:600}
+  .files-row{border-top:.5px solid var(--separator)}
+  .files-toggle{width:100%;background:none;border:none;color:var(--label);
+    font-size:17px;padding:14px 16px;cursor:pointer;font-family:inherit;text-align:left;
+    display:flex;justify-content:space-between;align-items:center;min-height:48px}
+  .files-toggle .chev{color:var(--label3);font-size:14px;transition:transform .2s}
+  .files-toggle.open .chev{transform:rotate(90deg)}
+  .file-list{display:none;background:#000}
+  .file-list.open{display:block}
+  .crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:12px;font-size:14px}
+  .crumb{background:none;border:none;color:var(--blue);font-size:14px;padding:6px 4px;cursor:pointer;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crumb-sep{color:var(--label2);font-size:13px}
+  .crumb-cur{color:var(--label);font-weight:600;padding:6px 4px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frow{display:flex;align-items:center;gap:12px;width:100%;background:var(--sys-group);border:none;border-radius:14px;padding:14px 16px;margin-bottom:8px;cursor:pointer;text-align:left;color:var(--label);font-family:inherit}
+  .frow:active{background:var(--sys-bg)}
+  .frow .fic{font-size:22px;flex:none}
+  .frow .fn{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .frow .fs{font-size:13px;color:var(--label2);flex:none}
+  .frow .fchev{font-size:22px;color:var(--label2);flex:none;font-weight:300}
+  .file-list{background:var(--sys-group);border-radius:14px;overflow:hidden;margin-bottom:8px}
+  .file{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:52px}
+  .file+.file{border-top:.5px solid var(--separator)}
+  .file .n{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .s{font-size:13px;color:var(--label2);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .play-btn{width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;flex:none;
+    background:var(--blue);color:#fff;display:grid;place-items:center}
+  .play-btn:active{opacity:.6}
+  .play-btn svg{width:16px;height:16px;margin-left:2px}
+  .fbtn{font-size:15px;padding:8px 14px;border-radius:8px;border:none;cursor:pointer;
+    background:var(--sys-group2);color:var(--label2);font-family:inherit;font-weight:500;white-space:nowrap}
+  .fbtn:active{opacity:.6}
+  .fpct{font-size:13px;color:var(--label2);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+  .nospeed{padding:12px 16px;border-top:.5px solid var(--separator);
+    font-size:13px;color:var(--orange);line-height:1.5;background:rgba(255,159,10,.06)}
+  .peer-list{display:none;background:#000}
+  .peer-list.open{display:block}
+  .peer{display:flex;align-items:center;gap:8px;padding:9px 16px;font-size:13px;flex-wrap:wrap}
+  .peer+.peer{border-top:.5px solid var(--separator)}
+  .pflag{font-size:17px;line-height:1}
+  .pip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pdir{font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
+  .pdir.in{color:var(--green);background:rgba(48,209,88,.16)}
+  .pdir.out{color:var(--blue);background:rgba(10,132,255,.16)}
+  .pcc{color:var(--label2);font-size:12px}
+  .preg{color:var(--label2);font-size:12px}
+  .pio{color:var(--label3);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pspd{color:var(--green);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pcli{color:var(--label3);margin-left:auto;font-size:12px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:34%}
+  .peer-empty{padding:12px 16px;color:var(--label2);font-size:13px}
+  .peer-src{padding:8px 16px;color:var(--label3);font-size:11px;border-top:.5px solid var(--separator)}
+
+  .dl-card{background:var(--sys-group);border-radius:14px;padding:16px;margin-bottom:10px;
+    display:flex;align-items:center;gap:12px}
+  .dl-info{flex:1;min-width:0}
+  .dl-name{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px}
+  .dl-meta{font-size:13px;color:var(--label2);margin-top:6px;font-variant-numeric:tabular-nums}
+  .dl-actions .btn{padding:10px 16px;font-size:15px}
+
+  .empty{text-align:center;padding:72px 28px;color:var(--label2)}
+  .empty svg{width:64px;height:64px;opacity:.25;margin-bottom:16px}
+  .empty h3{color:var(--label);margin-bottom:8px;font-size:20px;font-weight:700}
+  .empty p{font-size:15px;line-height:1.7}
+
+  .modal{position:fixed;inset:0;z-index:100;display:none;background:#000}
+  .modal.open{display:flex;flex-direction:column}
+  .player-box{flex:1;display:flex;flex-direction:column;max-width:960px;width:100%;margin:0 auto}
+  .player-head{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+  .player-head .t{flex:1;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .player-head .x{background:var(--sys-group2);border:none;color:#fff;width:34px;height:34px;
+    border-radius:50%;cursor:pointer;font-size:16px;flex:none}
+  video{width:100%;flex:1;background:#000;min-height:0}
+  .player-tip{padding:12px 16px calc(12px + env(safe-area-inset-bottom));font-size:13px;color:var(--label2);line-height:1.6}
+
+  .toasts{position:fixed;bottom:calc(var(--tabbar-h) + 16px);left:50%;transform:translateX(-50%);
+    z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;max-width:92vw}
+  .toast{background:#2c2c2e;color:var(--label);padding:13px 22px;border-radius:12px;
+    font-size:15px;font-weight:500;max-width:92vw;text-align:center}
+
+  #login-modal{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.6);padding:24px}
+  #login-modal.open{display:flex}
+  .login-box{background:var(--sys-group);border-radius:20px;padding:32px 24px;width:min(340px,100%);text-align:center}
+  .login-box h2{margin:0 0 8px;font-size:22px;font-weight:700}
+  .login-box p{color:var(--label2);font-size:15px;margin:0 0 20px}
+  .login-box input{width:100%;padding:14px 16px;border-radius:10px;border:none;
+    background:var(--sys-group2);color:var(--label);font-size:17px;margin-bottom:12px;font-family:inherit}
+  .login-box input:focus{outline:2px solid var(--blue);outline-offset:-2px}
+  .login-box .btn{width:100%}
+  .login-err{color:var(--red);font-size:13px;min-height:18px;margin-top:8px}
+
+  footer{text-align:center;color:var(--label3);font-size:12px;margin:40px 0 8px}
+  @media(min-width:720px){
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+    .tabbar{max-width:720px;margin:0 auto;left:50%;transform:translateX(-50%)}
+  }
+</style>
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SeedStream">
+<link rel="apple-touch-icon" href="/icon.svg">
+</head>
+<body>
+<div class="bg-glow"><i></i><i></i><i></i></div>
+<div class="wrap">
+
+  <header>
+    <div class="row">
+      <h1>SeedStream</h1>
+      <div class="net-pill"><span class="dot"></span><span id="net-status">运行中</span></div>
+    </div>
+  </header>
+
+<div class="page" id="page-files">
+  <div class="section-head"><h2>文件</h2><span class="hint">服务器上已下载完成的文件，可直接播放或存到手机</span></div>
+  <div id="file-browser"></div>
+  <div class="empty" id="files-empty" style="display:none">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <h3>还没有下载好的文件</h3>
+    <p>种子下载完成或直链任务完成后<br>文件会出现在这里</p>
+  </div>
+</div>
+
+<div class="page active" id="page-torrents">
+  <div class="section-head"><h2>我的种子</h2><span id="torrent-count"></span></div>
+  <section class="sys-card" id="stats">
+    <div class="sys-row"><span class="k">下载中</span><span class="v" id="st-active">0</span></div>
+    <div class="sys-row"><span class="k">已完成</span><span class="v" id="st-done">0</span></div>
+    <div class="sys-row"><span class="k">总下载速度</span><span class="v"><span id="st-speed">0</span> <small>MB/s</small></span></div>
+  </section>
+  <div class="disk-card" id="disk-card">
+    <div class="cpu-row">
+      <span class="k">CPU</span>
+      <div class="progress" style="flex:1"><i id="cpu-bar" style="width:0%"></i></div>
+      <span class="v" id="cpu-text">–</span>
+    </div>
+    <div class="cpu-row">
+      <span class="k">内存</span>
+      <div class="progress" style="flex:1"><i id="mem-bar" style="width:0%"></i></div>
+      <span class="v" id="mem-text">–</span>
+    </div>
+    <div class="disk-cols">
+      <div><div class="k">可用</div><div class="v" id="disk-free">–</div></div>
+      <div><div class="k">已用</div><div class="v" id="disk-used">–</div></div>
+      <div><div class="k">总共</div><div class="v" id="disk-total">–</div></div>
+    </div>
+    <div class="progress"><i id="disk-bar" style="width:0%"></i></div>
+  </div>
+
+  <div class="section-head"><h2>添加下载</h2></div>
+  <section class="add-panel">
+    <div class="seg">
+      <button class="active" data-tab="torrent">种子 / 磁链</button>
+      <button data-tab="link">视频直链</button>
+    </div>
+    <div id="tab-torrent" class="add-card">
+      <h2>🧲 添加种子</h2>
+      <div class="add-row">
+        <input id="magnet-input" type="text" placeholder="粘贴磁力链接 / 种子直链 / 40位 infohash …" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" id="add-btn">添加下载</button>
+      </div>
+      <div class="add-sub">
+        <label class="btn btn-ghost file-label" style="padding:10px 18px;font-size:13px">
+          📁 上传 .torrent 文件
+          <input type="file" id="torrent-file">
+        </label>
+        <button class="btn btn-ghost" id="paste-btn" style="padding:10px 18px;font-size:13px">📋 从剪贴板粘贴</button>
+        <span class="hint">添加后服务器开始下载，视频文件可边下边播</span>
+      </div>
+    </div>
+    <div id="tab-link" class="add-card" style="display:none">
+      <h2>🔗 视频直链</h2>
+      <div class="add-row">
+        <input id="link-input" type="text" placeholder="粘贴视频直链 (http:// 或 https:// 开头的 mp4 等) …" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="add-row" style="margin-top:10px">
+        <input id="link-name" type="text" placeholder="保存文件名 (可选, 如: 电影.mp4)" autocomplete="off" spellcheck="false" style="flex:1">
+        <button class="btn btn-primary" id="play-link-btn">▶ 直接播放</button>
+        <button class="btn btn-ghost" id="dl-link-btn">⬇ 离线下载</button>
+      </div>
+      <div class="add-sub">
+        <span class="hint">直接播放：服务器中转，防盗链/跨域也能播 · 离线下载：服务器后台下载，可边下边播</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+
+</div>
+
+<div class="page" id="page-downloads">
+  <div class="section-head" id="dl-title" style="display:none"><h2>离线下载</h2><span class="hint">直链任务 · 支持边下边播</span></div>
+  <div id="dl-list"></div>
+  <div class="empty" id="dl-empty" style="display:none">
+    <h3>还没有离线任务</h3>
+    <p>在「种子」页的添加区粘贴视频直链<br>服务器后台下载，可边下边播</p>
+  </div>
+</div>
+
+  <div class="empty" id="empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M6 3h4M14 3h4"/><path d="M12 15v6"/>
+    </svg>
+    <h3>还没有种子</h3>
+    <p>在上方粘贴磁力链接，或上传 .torrent 文件<br>服务器下载后，点 ▶ 即可在浏览器里直接播放</p>
+  </div>
+
+  <footer>SEEDSTREAM · 自建云播 · 数据只属于你</footer>
+</div><!-- /page-torrents -->
+
+<nav class="tabbar">
+  <button class="active" data-page="page-torrents">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M6 3h4M14 3h4"/><path d="M12 15v6"/></svg>
+    种子
+  </button>
+  <button data-page="page-files">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1 2 2H5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    文件
+  </button>
+  <button data-page="page-downloads">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+    下载
+  </button>
+</nav>
+
+<div class="modal" id="modal">
+  <div class="player-box">
+    <div class="player-head">
+      <span class="t" id="player-title"></span>
+      <button class="x" id="player-close">✕</button>
+    </div>
+    <video id="player" controls playsinline preload="metadata"></video>
+    <div class="player-tip" id="player-tip"></div>
+    <div class="player-tip" id="player-buffer" style="display:none;color:var(--accent)">⏳ 正在下载视频数据，马上就好…</div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+
+<!-- 登录框 (仅服务器设置了访问令牌时弹出) -->
+<div id="login-modal">
+  <div class="login-box">
+    <h2>🔐 SeedStream</h2>
+    <p>该服务器需要访问令牌，请输入后继续</p>
+    <input id="login-token" type="password" placeholder="访问令牌" autocomplete="off">
+    <button class="btn btn-primary" id="login-btn">登录</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const grid = $('#grid'), emptyEl = $('#empty');
+const MEDIA_RE = /\.(mp4|m4v|mov|webm|mkv|avi|ts|m2ts|mp3|flac|wav|m4a|ogg)$/i;
+const BROWSER_PLAYABLE = /\.(mp4|m4v|mov|webm)$/i;
+let lastData = [];
+// iOS 判定 (含 iPadOS 桌面 UA 的 Macintosh+触摸): iPhone Chrome 等 WKWebView 里 MSE 不可靠, HLS 必须走原生
+const IS_IOS = /iP(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+// 节点详情: 展开的种子 id 集合与最近一次渲染好的列表 HTML (整表 2.5s 重渲染时保持不闪)
+const peersOpenSet = new Set(), peerHtmlCache = {};
+// 结构签名: 卡片结构(增删/状态/文件清单)不变时只原位更新数字,
+// 不再整表重建 DOM——整表重建会重置滚动锚点, 打开的节点列表被顶着往上走
+let lastRenderSig = '';
+function renderSig(torrents){
+  return torrents.map(t=>{
+    const st=t.stats||{};
+    const doneFiles=(t.files||[]).filter((f,idx)=>{ const fp=(st.file_progress&&st.file_progress[idx])||0; return f.length>0&&fp>=f.length; }).length;
+    return [t.id, st.state||'', st.finished?1:0, t.name||'', (t.files||[]).map(f=>f.name).join(','), doneFiles].join('|');
+  }).join(';');
+}
+function updateCardsInPlace(torrents){
+  let active=0, done=0, speed=0;
+  torrents.forEach(t=>{
+    const st=t.stats||{}, live=st.live||{};
+    const pct = st.total_bytes? Math.min(100,(st.progress_bytes/st.total_bytes*100)):0;
+    if(st.finished) done++; else active++;
+    speed += live.download_speed?.mbps||0;
+    const card = grid.querySelector(`.tgroup[data-id="${t.id}"]`);
+    if(!card) return;
+    const ts = card.querySelector('.ts');
+    if(ts) ts.textContent = `${pct.toFixed(1)}% · ${fmtSize(st.progress_bytes)} / ${fmtSize(st.total_bytes)}${live.time_remaining?.human_readable?' · 剩余 '+live.time_remaining.human_readable:''}`;
+    const bar = card.querySelector('.progress i');
+    if(bar) bar.style.width = pct.toFixed(1)+'%';
+    const vs = card.querySelectorAll('.tmeta .v');
+    if(vs.length>=3){ vs[0].textContent=fmtSpeed(live.download_speed); vs[1].textContent=fmtSpeed(live.upload_speed); vs[2].textContent=live.snapshot?.peer_stats?.live??0; }
+    const pb = card.querySelector('[data-act="peers"] span');
+    if(pb) pb.textContent = `连接节点 (${live.snapshot?.peer_stats?.live??0})`;
+    // 文件行进度(仅展开时可见, 逐行改文本不扰动滚动)
+    const rows = card.querySelectorAll('.file-list .file');
+    (t.files||[]).forEach((f,idx)=>{
+      const fp=(st.file_progress&&st.file_progress[idx])||0;
+      if(fp>=f.length&&f.length>0) return; // 完成态切换走全量重渲(签名含 doneFiles)
+      const fpct = rows[idx] && rows[idx].querySelector('.fpct');
+      if(fpct) fpct.textContent = `${f.length?Math.floor(fp/f.length*100):0}%`;
+    });
+  });
+  $('#st-active').textContent=active;
+  const tc=$('#torrent-count'); if(tc) tc.textContent=torrents.length?`共 ${torrents.length} 个`:'';
+  $('#st-done').textContent=done;
+  $('#st-speed').textContent=fmtSpeed(speed);
+}
+
+function fmtSize(b){
+  if(b==null||isNaN(b)) return '-';
+  if(b<1024) return b+' B';
+  const u=['KB','MB','GB','TB']; let i=-1;
+  do{ b/=1024; i++; }while(b>=1024&&i<u.length-1);
+  return b.toFixed(b>=100?0:1)+' '+u[i];
+}
+function fmtSpeed(s){
+  const mbps=(s&&typeof s==='object')?s.mbps:s;
+  if(mbps==null||isNaN(mbps)||!(mbps>0)) return '0';
+  return (+mbps).toFixed(mbps>=10?0:1);
+}
+// peer 实时速度 (B/s → "1.2 MB/s")
+function fmtBps(b){
+  if(!b||!(b>0)) return '0 B/s';
+  return fmtSize(b)+'/s';
+}
+function fmtETA(sec){
+  if(sec==null||!isFinite(sec)||sec<0) return '-';
+  if(sec<60) return Math.round(sec)+'s';
+  if(sec<3600) return Math.round(sec/60)+'分';
+  return (sec/3600).toFixed(1)+'小时';
+}
+function toast(msg, err){
+  const t=document.createElement('div');
+  t.className='toast'+(err?' err':''); t.textContent=msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='.4s'; setTimeout(()=>t.remove(),400); }, 3200);
+}
+function hueFrom(str){
+  let h=0; for(let i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))%360;
+  return h;
+}
+function stateBadge(t){
+  const s=(t.stats&&t.stats.state)||'';
+  const err=t.stats&&t.stats.error;
+  if(err) return ['error','❌ 出错'];
+  if(s==='live'){
+    if(t.stats.finished) return ['seeding','🌱 做种中'];
+    return ['downloading','⬇ 下载中'];
+  }
+  if(s==='paused') return ['paused','⏸ 已暂停'];
+  return ['meta','⌛ 获取元数据…'];
+}
+function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  if(r.status===401){ showLogin(); throw new Error('需要登录'); }
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||('请求失败 '+r.status));
+  return j;
+}
+
+/* 登录 */
+function showLogin(){ $('#login-modal').classList.add('open'); setTimeout(()=>$('#login-token').focus(),100); }
+$('#login-btn').onclick=async()=>{
+  const t=$('#login-token').value.trim();
+  if(!t){ $('#login-err').textContent='请输入访问令牌'; return; }
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})});
+    if(!r.ok){ $('#login-err').textContent='令牌错误，请重试'; return; }
+    $('#login-modal').classList.remove('open');
+    $('#login-token').value=''; $('#login-err').textContent='';
+    toast('✅ 登录成功');
+    refresh();
+  }catch(e){ $('#login-err').textContent='网络错误，请重试'; }
+};
+$('#login-token').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#login-btn').click(); });
+
+/* 添加卡片内分段切换（种子 / 直链） */
+document.querySelectorAll('.seg button').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    $('#tab-torrent').style.display = t.dataset.tab==='torrent'?'block':'none';
+    $('#tab-link').style.display = t.dataset.tab==='link'?'block':'none';
+  };
+});
+
+/* 底部导航: 页面切换 */
+document.querySelectorAll('.tabbar button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.tabbar button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    $('#'+b.dataset.page).classList.add('active');
+    window.scrollTo({top:0});
+    // 进文件页时还没有数据, 先拉一次免得对着空列表发呆
+    if(b.dataset.page==='page-files' && !lastData.length) refresh();
+  };
+});
+function goPage(id){
+  document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+  window.scrollTo({top:0});
+  if(id==='page-files' && !lastData.length) refresh();
+}
+
+/* 直链：直接播放 / 离线下载 */
+function validLink(u){ return /^https?:\/\//i.test(u.trim()); }
+$('#play-link-btn').onclick=()=>{
+  const u=$('#link-input').value.trim();
+  if(!validLink(u)){ toast('请粘贴 http(s) 开头的视频直链',true); return; }
+  openDirectPlayer(u);
+};
+$('#link-input').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#play-link-btn').click(); });
+$('#dl-link-btn').onclick=async()=>{
+  const u=$('#link-input').value.trim();
+  if(!validLink(u)){ toast('请粘贴 http(s) 开头的视频直链',true); return; }
+  const filename=$('#link-name').value.trim();
+  try{
+    await api('/api/downloads',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:u, filename:filename||undefined})});
+    $('#link-input').value=''; $('#link-name').value='';
+    toast('✅ 离线下载已开始，可边下边播');
+    refreshDownloads();
+    goPage('page-downloads');
+  }catch(e){ toast('❌ '+e.message,true); }
+};
+function openDirectPlayer(url){
+  const proxied='/proxy?url='+encodeURIComponent(url);
+  const name=url.split('?')[0].split('/').pop()||'直链播放';
+  const inBrowser=BROWSER_PLAYABLE.test(name);
+  const v=$('#player');
+  $('#player-title').textContent='🔗 '+decodeURIComponent(name);
+  if(inBrowser){
+    $('#player-tip').textContent='💡 服务器中转播放，进度条可拖动快进';
+  }else{
+    $('#player-tip').innerHTML='💡 该格式浏览器无法直接播。直链（复制到 VLC / nPlayer 打开）：<br><code style="word-break:break-all;color:var(--accent)">'+esc(url)+'</code> '
+      +'<button class="copy-btn" id="copy-link">复制原链</button>';
+    $('#copy-link').onclick=()=>{ navigator.clipboard.writeText(url).then(()=>toast('链接已复制')); };
+  }
+  v.src=proxied; v.load();
+  bindPosMemory(v, proxied);
+  $('#modal').classList.add('open');
+  v.play().catch(()=>{});
+}
+
+/* 离线下载列表 */
+let dlSpeedMap={};
+let lastDlList=[];
+async function refreshDownloads(){
+  try{
+    const list=await api('/api/downloads');
+    lastDlList=list;
+    renderDownloads(list);
+    renderFiles();
+  }catch(e){/* 忽略 */}
+}
+// 文件 tab: 文件夹目录形式展示, 点击进入 / 面包屑返回 (用唯一 key 导航, 避免名称特殊字符/重名问题)
+let fileNavKeys=[];
+function fileTreeDir(key, name){ return {key:key, name:name, dirs:[], files:[]}; }
+function fileTreeGet(parent, name){
+  let d=parent.dirs.find(x=>x.name===name);
+  if(!d){ d=fileTreeDir(parent.key+'/d'+parent.dirs.length, name); parent.dirs.push(d); }
+  return d;
+}
+function fileTreeCount(d){
+  let n=d.files.length;
+  d.dirs.forEach(s=>{ n+=fileTreeCount(s); });
+  return n;
+}
+function fileTreeFind(root, keys){
+  let node=root;
+  for(const k of keys){
+    const next=node.dirs.find(d=>d.key===k);
+    if(!next) return null;
+    node=next;
+  }
+  return node;
+}
+function buildFileTree(){
+  const root=fileTreeDir('root','');
+  (lastData||[]).forEach(t=>{
+    const st=t.stats||{};
+    if(!st.finished) return;
+    const tnode=fileTreeDir('t'+t.id, t.name||'未知种子');
+    root.dirs.push(tnode);
+    if(!t.files||!t.files.length){ tnode.loading=true; return; }
+    t.files.forEach((f,idx)=>{
+      const item={
+        name:((f.name||'').split('/').pop())||f.name||'未命名',
+        size:f.length||0,
+        playUrl:'/stream/'+t.id+'/'+idx+'/'+encodeURIComponent(((f.name||'').split('/').pop())||''),
+        dlUrl:'/stream/'+t.id+'/'+idx+'/'+encodeURIComponent(((f.name||'').split('/').pop())||'')+'?download=1',
+        media:MEDIA_RE.test(f.name||'')
+      };
+      const parts=(f.name||'').split('/').filter(p=>p);
+      let node=tnode;
+      for(let i=0;i<parts.length-1;i++) node=fileTreeGet(node, parts[i]);
+      node.files.push(item);
+    });
+  });
+  const doneDl=(lastDlList||[]).filter(d=>d.state==='done');
+  if(doneDl.length){
+    const dnode=fileTreeDir('tdl', '直链下载');
+    root.dirs.push(dnode);
+    doneDl.forEach(d=>{ dnode.files.push({
+      name:d.filename||'未命名', size:d.total||d.downloaded||0,
+      playUrl:'/files/'+d.id, dlUrl:'/files/'+d.id+'?download=1',
+      media:BROWSER_PLAYABLE.test(d.filename||'')
+    });});
+  }
+  return root;
+}
+function fileRowHtml(f){
+  return '<div class="file">'
+    +(f.media?'<button class="play-btn" data-fplay="'+esc(f.playUrl)+'" data-name="'+esc(f.name)+'"'+' title="播放">'
+      +'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>'
+      :'<span style="width:44px;text-align:center;font-size:20px">\u{1F4C4}</span>')
+    +'<span class="n" title="'+esc(f.name)+'">'+esc(f.name)+'</span>'
+    +'<span class="s">'+fmtSize(f.size)+'</span>'
+    +'<a class="fbtn" href="'+f.dlUrl+'" download>存手机</a>'
+    +'</div>';
+}
+function renderFiles(){
+  const box=$('#file-browser'), empty=$('#files-empty');
+  if(!box) return;
+  const root=buildFileTree();
+  const hasContent=root.dirs.length>0||root.files.length>0;
+  empty.style.display=hasContent?'none':'block';
+  if(!hasContent){ box.innerHTML=''; fileNavKeys=[]; return; }
+  // 沿 key 路径找到当前目录, 失效则逐级回退到有效位置
+  let node=root;
+  const trail=[{name:'全部文件',key:''}];
+  const validKeys=[];
+  for(const k of fileNavKeys){
+    const next=node.dirs.find(d=>d.key===k);
+    if(!next) break;
+    node=next; validKeys.push(k);
+    trail.push({name:next.name,key:k});
+  }
+  fileNavKeys=validKeys;
+  // 面包屑
+  let html='<div class="crumbs">'+trail.map((t,i)=>{
+    if(i===trail.length-1) return '<span class="crumb-cur">'+esc(t.name)+'</span>';
+    return '<button class="crumb" data-nav="'+i+'">'+esc(t.name)+'</button><span class="crumb-sep">/</span>';
+  }).join('')+'</div>';
+  // 子文件夹
+  html+=node.dirs.map(d=>{
+    const c=fileTreeCount(d);
+    return '<button class="frow" data-dirkey="'+esc(d.key)+'">'
+      +'<span class="fic">\u{1F4C1}</span>'
+      +'<span class="fn">'+esc(d.name)+'</span>'
+      +'<span class="fs">'+c+' 个文件</span>'
+      +'<span class="fchev">\u203A</span></button>';
+  }).join('');
+  // 文件
+  if(node.files.length) html+='<div class="file-list">'+node.files.map(fileRowHtml).join('')+'</div>';
+  else if(!node.dirs.length&&node.loading) html+='<div class="empty" style="display:block;padding:24px 0"><p>文件列表加载中…</p></div>';
+  box.innerHTML=html;
+  box.querySelectorAll('[data-nav]').forEach(b=>{
+    b.onclick=()=>{ fileNavKeys=fileNavKeys.slice(0, parseInt(b.getAttribute('data-nav'),10)); renderFiles(); };
+  });
+  box.querySelectorAll('[data-dirkey]').forEach(b=>{
+    b.onclick=()=>{ fileNavKeys.push(b.getAttribute('data-dirkey')); renderFiles(); };
+  });
+  box.querySelectorAll('[data-fplay]').forEach(b=>{
+    b.onclick=()=>{
+      const url=b.getAttribute('data-fplay'), name=b.getAttribute('data-name');
+      const inBrowser=BROWSER_PLAYABLE.test(name);
+      $('#player-title').textContent=name;
+      $('#player-tip').textContent=inBrowser?'':'该格式浏览器无法直接播，可点「存手机」后用 VLC 播放';
+      const v=$('#player'); v.src=url; v.load();
+      $('#modal').classList.add('open'); v.play().catch(()=>{});
+    };
+  });
+}
+function renderDownloads(list){
+  const box=$('#dl-list'), title=$('#dl-title');
+  const has=list.length>0;
+  title.style.display=has?'block':'none';
+  $('#dl-empty').style.display=has?'none':'block';
+  const now=Date.now();
+  box.innerHTML=list.map(d=>{
+    const prev=dlSpeedMap[d.id];
+    let spd='';
+    if(prev && d.state==='downloading'){
+      const dt=(now-prev.t)/1000, db=d.downloaded-prev.b;
+      if(dt>0.5&&db>=0) spd=fmtSpeed(db/dt)+ ' MB/s';
+    }
+    dlSpeedMap[d.id]={t:now,b:d.downloaded};
+    const pct=d.total?Math.min(100,d.downloaded/d.total*100):0;
+    const badge=d.state==='done'?'🌱 已完成':d.state==='downloading'?'⬇ 下载中':'❌ 出错';
+    return `<div class="dl-card">
+      <button class="play-btn" data-dlplay="${d.id}" data-name="${esc(d.filename)}" title="播放">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+      <div class="dl-info">
+        <div class="dl-name">${esc(d.filename)}</div>
+        <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="dl-meta">${badge}${d.threads&&d.threads>1?' · ⚡'+d.threads+'线程':''} · ${pct.toFixed(1)}% · ${fmtSize(d.downloaded)}${d.total?' / '+fmtSize(d.total):''}${spd?' · '+spd:''}${d.error?' · <span style="color:var(--red)">'+esc(d.error)+'</span>':''}</div>
+      </div>
+      <div class="dl-actions">
+        <button class="btn btn-danger" data-dldel="${d.id}">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-dlplay]').forEach(b=>{
+    b.onclick=()=>{
+      const id=b.getAttribute('data-dlplay');
+      const name=b.getAttribute('data-name');
+      const url='/files/'+id;
+      const inBrowser=BROWSER_PLAYABLE.test(name);
+      const v=$('#player');
+      $('#player-title').textContent='⬇ '+name;
+      $('#player-tip').textContent=inBrowser
+        ? '💡 边下边播：下载中的文件可直接拖动进度条'
+        : '💡 该格式浏览器无法直接播，直链（复制到 VLC 打开）：'+location.origin+url;
+      v.src=url; v.load();
+      $('#modal').classList.add('open');
+      v.play().catch(()=>{});
+    };
+  });
+  box.querySelectorAll('[data-dldel]').forEach(b=>{
+    b.onclick=async()=>{
+      const id=b.getAttribute('data-dldel');
+      const delFiles=confirm('同时删除服务器上的文件吗？');
+      try{
+        await api(`/api/downloads/${id}?delete_files=${delFiles}`,{method:'DELETE'});
+        toast('已删除'); refreshDownloads();
+      }catch(e){ toast(e.message,true); }
+    };
+  });
+}
+
+async function refreshDisk(){
+  try{
+    const s=await api('/api/sysinfo');
+    const d=s.disk||{};
+    if(!d.total) return;
+    // CPU
+    const cpu=s.cpu_percent||0;
+    $('#cpu-bar').style.width=Math.min(100,cpu).toFixed(1)+'%';
+    $('#cpu-bar').style.background=cpu>90?'var(--red)':cpu>70?'var(--orange)':'var(--green)';
+    $('#cpu-text').textContent=cpu.toFixed(1)+'%';
+    // 内存
+    const m=s.mem||{};
+    const mpct=m.percent||0;
+    $('#mem-bar').style.width=Math.min(100,mpct).toFixed(1)+'%';
+    $('#mem-bar').style.background=mpct>90?'var(--red)':mpct>70?'var(--orange)':'var(--green)';
+    $('#mem-text').textContent=mpct.toFixed(1)+'%';
+    // 硬盘
+    const pct=d.used/d.total*100;
+    const bar=$('#disk-bar');
+    bar.style.width=pct.toFixed(1)+'%';
+    bar.style.background=pct>90?'var(--red)':'var(--blue)';
+    $('#disk-free').textContent=fmtSize(d.free);
+    $('#disk-used').textContent=fmtSize(d.used);
+    $('#disk-total').textContent=fmtSize(d.total);
+  }catch(e){/* 忽略 */}
+}
+async function refresh(){
+  try{
+    const data = await api('/api/torrents');
+    lastData = data.torrents||[];
+    render(lastData);
+    $('#net-status').textContent='服务运行中';
+  }catch(e){
+    $('#net-status').textContent='连接断开';
+  }
+  refreshDownloads();
+  refreshDisk();
+  // 文件页正开着时跟随新数据重渲一次, 别停在旧状态
+  if($('#page-files').classList.contains('active')) renderFiles();
+}
+
+function render(torrents){
+  const has = torrents.length>0;
+  emptyEl.style.display = has?'none':'block';
+  $('#stats').style.display = has?'block':'none';
+
+  // 结构未变: 原位更新数字即可, 不重建 DOM(防滚动被重置)
+  const sig = renderSig(torrents);
+  if(has && sig===lastRenderSig && grid.children.length){
+    updateCardsInPlace(torrents);
+    refreshOpenPeers();
+    renderFiles();
+    return;
+  }
+  lastRenderSig = sig;
+  const saveScrollY = window.scrollY;
+
+  // 记住每个文件列表的展开状态和滚动位置, 重渲染后恢复
+  const openSet=new Set(), scrollMap={};
+  grid.querySelectorAll('.tgroup').forEach(c=>{
+    const id=c.dataset.id, list=c.querySelector('.file-list');
+    if(list&&list.classList.contains('open')){ openSet.add(id); scrollMap[id]=list.scrollTop; }
+  });
+
+  let active=0, done=0, speed=0;
+  grid.innerHTML = torrents.map(t=>{
+    const st=t.stats||{};
+    const pct = st.total_bytes? Math.min(100,(st.progress_bytes/st.total_bytes*100)):0;
+    const live = st.live||{};
+    if(st.finished) done++; else active++;
+    speed += live.download_speed?.mbps||0;
+    const [cls,label]=stateBadge(t);
+    const hue=hueFrom(t.info_hash||t.name||'x');
+    const files=(t.files||[]).map((f,idx)=>{
+      const playable = MEDIA_RE.test(f.name);
+      const inBrowser = BROWSER_PLAYABLE.test(f.name);
+      // 单文件下载进度 (存手机只允许下完的) — file_progress 在 stats 下
+      const fp=(st.file_progress&&st.file_progress[idx])||0;
+      const done=fp>=f.length&&f.length>0;
+      const dlUrl=`/stream/${t.id}/${idx}/${encodeURIComponent(f.name)}?download=1`;
+      return `<div class="file">
+        ${playable?`<button class="play-btn" data-tid="${t.id}" data-fid="${idx}" data-name="${esc(f.name)}" data-ib="${inBrowser?1:0}" title="播放">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>`
+        :`<span style="width:44px;text-align:center;font-size:20px">📄</span>`}
+        <span class="n" title="${esc(f.name)}">${esc(f.name)}</span>
+        <span class="s">${fmtSize(f.length)}</span>
+        ${done?`<a class="fbtn" href="${dlUrl}" title="下载到手机" download>存手机</a>`
+        :`<span class="fpct">${f.length?Math.floor(fp/f.length*100):0}%</span>`}
+      </div>`;
+    }).join('');
+    // 卡片级播放按钮: 选最大的媒体文件, 一点即播
+    const mainPlay=(t.files||[]).map((f,idx)=>({f,idx})).filter(o=>MEDIA_RE.test(o.f.name))
+      .sort((a,b)=>(b.f.length||0)-(a.f.length||0))[0];
+
+    const peers=live.snapshot?.peer_stats?.live??0;
+    const noSpeed=!st.finished&&st.state!=='paused'&&(live.download_speed?.mbps||0)===0;
+    return `<div class="tgroup" data-id="${t.id}">
+      <div class="thead">
+        <div class="tt">${esc(t.name||'正在获取元数据…')}</div>
+        <div class="ts">${pct.toFixed(1)}% · ${fmtSize(st.progress_bytes)} / ${fmtSize(st.total_bytes)}${live.time_remaining?.human_readable?' · 剩余 '+live.time_remaining.human_readable:''}</div>
+      </div>
+      <div class="prow"><div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div></div>
+      <div class="tmeta">
+        <div><div class="k">下载</div><div class="v">${fmtSpeed(live.download_speed)}</div></div>
+        <div><div class="k">上传</div><div class="v">${fmtSpeed(live.upload_speed)}</div></div>
+        <div><div class="k">节点</div><div class="v">${peers}</div></div>
+      </div>
+      <div class="tactions">
+        ${mainPlay?`<button class="primary" data-act="play" data-tid="${t.id}" data-fid="${mainPlay.idx}" data-name="${esc(mainPlay.f.name)}" data-ib="${BROWSER_PLAYABLE.test(mainPlay.f.name)?1:0}">播放</button>`:''}
+        ${st.state==='paused'
+          ?`<button data-act="resume" data-tid="${t.id}">继续</button>`
+          :`<button data-act="pause" data-tid="${t.id}">暂停</button>`}
+        <button class="danger" data-act="del" data-tid="${t.id}">删除</button>
+      </div>
+      ${noSpeed?`<div class="nospeed">${peers===0?'无节点连接：该种子可能无做种，建议更换种子':'已连接节点但暂无速度，请稍候'}</div>`:''}
+      ${(t.files&&t.files.length)?`<div class="files-row">
+        <button class="files-toggle" data-act="files"><span>文件 (${t.files.length})</span><span class="chev">›</span></button>
+        <div class="file-list">${files}</div>
+      </div>`:''}
+      <div class="files-row">
+        <button class="files-toggle" data-act="peers" data-tid="${t.id}"><span>连接节点 (${peers})</span><span class="chev">›</span></button>
+        <div class="peer-list"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // 恢复文件列表的展开状态和滚动位置
+  grid.querySelectorAll('.tgroup').forEach(c=>{
+    const id=c.dataset.id;
+    if(openSet.has(id)){
+      const list=c.querySelector('.file-list');
+      if(list){ list.classList.add('open'); list.scrollTop=scrollMap[id]||0; }
+      const btn=c.querySelector('[data-act="files"]');
+      if(btn) btn.classList.add('open');
+    }
+    // 节点详情展开状态: 先填缓存 HTML 防闪烁, 随后异步刷新
+    if(peersOpenSet.has(id)){
+      const pl=c.querySelector('.peer-list');
+      if(pl){ pl.classList.add('open'); pl.innerHTML=peerHtmlCache[id]||'<div class="peer-empty">加载中…</div>'; }
+      const pb=c.querySelector('[data-act="peers"]');
+      if(pb) pb.classList.add('open');
+    }
+  });
+  refreshOpenPeers();
+
+  $('#st-active').textContent=active;
+  const tc=$('#torrent-count'); if(tc) tc.textContent=torrents.length?`共 ${torrents.length} 个`:'';
+  $('#st-done').textContent=done;
+  $('#st-speed').textContent=fmtSpeed(speed);
+
+  bindCardEvents();
+  renderFiles();
+  window.scrollTo(0, saveScrollY);
+}
+
+// 拉某个种子的 live peer 列表渲染成行 (国旗+IP+方向+国家代码+流量+客户端)
+async function fetchPeers(tid){
+  try{
+    const d = await api(`/api/torrents/${tid}/peers`);
+    const list = d.peers||[];
+    const html = list.length
+      ? list.map(p=>`<div class="peer">
+          <span class="pflag">${p.flag||'🌐'}</span>
+          <span class="pip">${esc(p.ip)}:${p.port}</span>
+          <span class="pdir ${p.direction==='in'?'in':'out'}">${p.direction==='in'?'连入':'连出'}</span>
+          ${p.country_code?`<span class="pcc">${p.country_code}</span>`:''}
+          ${p.region?`<span class="preg">${esc(p.region)}</span>`:''}
+          <span class="pio">↓${fmtSize(p.down_bytes)} ↑${fmtSize(p.up_bytes)}</span>
+          <span class="pspd">↓${fmtBps(p.down_speed_bps)} ↑${fmtBps(p.up_speed_bps)}</span>
+          ${p.client?`<span class="pcli">${esc(p.client)}</span>`:''}
+        </div>`).join('') + '<div class="peer-src">IP 归属：DB-IP 免费库，仅供参考</div>'
+      : '<div class="peer-empty">暂无连接中的节点</div>';
+    peerHtmlCache[tid] = html;
+    const card = grid.querySelector(`.tgroup[data-id="${tid}"]`);
+    const pl = card && card.querySelector('.peer-list');
+    if(pl && pl.classList.contains('open')) pl.innerHTML = html;
+  }catch(e){ /* 忽略, 下个刷新周期再试 */ }
+}
+function refreshOpenPeers(){ peersOpenSet.forEach(id=>fetchPeers(id)); }
+
+function bindCardEvents(){
+  grid.querySelectorAll('[data-act]').forEach(b=>{
+    b.onclick = async ()=>{
+      const tid=b.dataset.tid, act=b.dataset.act;
+      if(act==='files'){
+        const card=b.closest('.tgroup');
+        const list=card.querySelector('.file-list');
+        list.classList.toggle('open');
+        b.classList.toggle('open', list.classList.contains('open'));
+        return;
+      }
+      if(act==='peers'){
+        const card=b.closest('.tgroup');
+        const list=card.querySelector('.peer-list');
+        const open=list.classList.toggle('open');
+        b.classList.toggle('open', open);
+        if(open){ peersOpenSet.add(tid); fetchPeers(tid); }
+        else peersOpenSet.delete(tid);
+        return;
+      }
+      if(act==='play'){
+        openPlayer(b.dataset.tid, b.dataset.fid, b.dataset.name, b.dataset.ib==='1');
+        return;
+      }
+      try{
+        if(act==='pause') await api(`/api/torrents/${tid}/pause`,{method:'POST'});
+        if(act==='resume') await api(`/api/torrents/${tid}/resume`,{method:'POST'});
+        if(act==='allfiles'){
+          const card=b.closest('.tgroup');
+          const fids=[...card.querySelectorAll('.dl-only')].map(x=>+x.dataset.fid);
+          await api(`/api/torrents/${tid}/only-files`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:fids})});
+          toast('已恢复下载全部文件');
+        }
+        if(act==='del'){
+          const delFiles = confirm('同时删除服务器上的文件吗？\n\n确定 = 删除种子+文件\n取消 = 只移除任务');
+          await api(`/api/torrents/${tid}?delete_files=${delFiles}`,{method:'DELETE'});
+          toast('已删除');
+        }
+        refresh();
+      }catch(e){ toast(e.message,true); }
+    };
+  });
+  grid.querySelectorAll('.dl-only').forEach(b=>{
+    b.onclick=async()=>{
+      const tid=b.dataset.tid, fid=+b.dataset.fid;
+      if(!confirm('只下载这个文件吗？\n\n其他文件将暂停下载，可随时用"↩ 全部下载"恢复')) return;
+      try{
+        await api(`/api/torrents/${tid}/only-files`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:[fid]})});
+        toast('已设为只下载该文件');
+        refresh();
+      }catch(e){ toast(e.message,true); }
+    };
+  });
+  grid.querySelectorAll('.play-btn').forEach(b=>{
+    b.onclick = ()=>{
+      const tid=b.dataset.tid, fid=b.dataset.fid;
+      const name=b.dataset.name, inBrowser=b.dataset.ib==='1';
+      openPlayer(tid,fid,name,inBrowser);
+    };
+  });
+}
+
+function fmtTime(s){ s=Math.floor(s); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0'); }
+
+/* 播放进度记忆: localStorage 按播放地址存进度, 下次打开自动续播 */
+function bindPosMemory(v, url){
+  const key='sspos:'+url;
+  v.ontimeupdate=()=>{
+    if(!v.duration) return;
+    if(v.currentTime>5 && v.currentTime<v.duration-10){
+      if(!v._lastSave || Date.now()-v._lastSave>5000){
+        v._lastSave=Date.now();
+        try{ localStorage.setItem(key, String(Math.floor(v.currentTime))); }catch(e){}
+      }
+    }
+  };
+  v.onended=()=>{ try{ localStorage.removeItem(key); }catch(e){} };
+  v.onloadedmetadata=()=>{
+    let p=0;
+    try{ p=+localStorage.getItem(key)||0; }catch(e){}
+    if(p>10 && v.duration && p<v.duration-10){
+      v.currentTime=p;
+      toast('已从 '+fmtTime(p)+' 继续播放');
+    }
+  };
+}
+
+function openPlayer(tid,fid,name,inBrowser){
+  // 走 /hls 分片播放: 浏览器能播的由服务器跳回 /stream 直链; MKV/DTS 等不能播的由服务器切片转封装 (Safari 原生 HLS)
+  const fname=encodeURIComponent(name.split('/').pop());
+  const url=`/hls/${tid}/${fid}/index.m3u8`;
+  const rawUrl=`/stream/${tid}/${fid}/${fname}`;
+  const v=$('#player');
+  $('#player-title').textContent=name.split('/').pop();
+  $('#player-tip').textContent = inBrowser
+    ? '💡 边下边播：进度条可拖动快进，未下载到的部分会自动优先下载'
+    : '💡 服务器正在实时切片播放（HLS，只换容器不转码，画质不变；需等文件下载完成后播放）';
+  if(!inBrowser){
+    const tip=$('#player-tip');
+    tip.innerHTML='💡 正在由服务器实时切片播放（HLS，MKV/DTS 等格式自动处理）。<br>若仍播不了，直链（复制到 VLC / nPlayer 打开）：<br><code style="word-break:break-all;color:var(--accent)">'+location.origin+rawUrl+'</code> '
+      +'<button class="copy-btn" id="copy-link">复制链接</button>';
+    $('#copy-link').onclick=()=>{ navigator.clipboard.writeText(location.origin+rawUrl).then(()=>toast('链接已复制')); };
+  }
+  // 拆掉上一次的 hls.js 实例, 再按浏览器能力选播放路径
+  if(window._hls){ try{window._hls.destroy();}catch(e){} window._hls=null; }
+  if(IS_IOS || v.canPlayType('application/vnd.apple.mpegurl')){
+    // iOS (含 iPhone Chrome/WKWebView) 与 Safari: 永远走原生 HLS, 不碰 hls.js (MSE 路径会卡死循环拉同一片)
+    v.src=url; v.load();
+  }else if(window.Hls&&Hls.isSupported()){
+    // 其他现代浏览器: hls.js 走 MSE
+    const hls=new Hls({maxBufferLength:30});
+    hls.loadSource(url);
+    hls.attachMedia(v);
+    window._hls=hls;
+  }else{
+    v.src=url; v.load();
+  }
+  bindPosMemory(v, url);
+  const bufEl=$('#player-buffer');
+  bufEl.style.display='block';
+  v.onwaiting=()=>{ bufEl.style.display='block'; };
+  v.onplaying=()=>{ bufEl.style.display='none'; };
+  v.oncanplay=()=>{ bufEl.style.display='none'; };
+  v.onerror=()=>{ bufEl.innerHTML='❌ 视频加载失败，请重试'; bufEl.style.display='block'; };
+  $('#modal').classList.add('open');
+  v.play().catch(()=>{});
+}
+function closePlayer(){
+  const v=$('#player');
+  if(window._hls){ try{window._hls.destroy();}catch(e){} window._hls=null; }
+  v.pause(); v.removeAttribute('src'); v.load();
+  v.onwaiting=v.onplaying=v.oncanplay=v.onerror=null;
+  const bufEl=$('#player-buffer');
+  bufEl.innerHTML='⏳ 正在下载视频数据，马上就好…';
+  bufEl.style.display='none';
+  $('#modal').classList.remove('open');
+}
+$('#player-close').onclick=closePlayer;
+$('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closePlayer(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePlayer(); });
+
+async function submitMagnet(input, btn){
+  const url=input.value.trim();
+  if(!url){ toast('先粘贴磁力链接或种子链接',true); return; }
+  btn.disabled=true; const oldText=btn.textContent; btn.textContent='添加中…';
+  try{
+    await api('/api/torrents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+    input.value='';
+    toast('✅ 已添加，开始下载');
+    refresh();
+    goPage('page-torrents');
+  }catch(e){ toast('❌ '+e.message,true); }
+  finally{ btn.disabled=false; btn.textContent=oldText; }
+}
+function addMagnet(){ submitMagnet($('#magnet-input'), $('#add-btn')); }
+$('#add-btn').onclick=addMagnet;
+$('#magnet-input').addEventListener('keydown',e=>{ if(e.key==='Enter') addMagnet(); });
+$('#paste-btn').onclick=async()=>{
+  try{
+    const t=await navigator.clipboard.readText();
+    if(t){ $('#magnet-input').value=t.trim(); toast('已粘贴'); }
+  }catch(e){ toast('剪贴板读取被拒绝，请手动粘贴',true); }
+};
+$('#torrent-file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(!/\.torrent$/i.test(f.name)){ toast('请选择 .torrent 文件',true); e.target.value=''; return; }
+  const fd=new FormData(); fd.append('file',f,f.name);
+  try{
+    toast('正在上传种子…');
+    await api('/api/torrents/upload',{method:'POST',body:fd});
+    toast('✅ 已添加，开始下载');
+    refresh();
+    goPage('page-torrents');
+  }catch(err){ toast('❌ '+err.message,true); }
+  e.target.value='';
+});
+
+refresh();
+setInterval(()=>{ if(!$('#modal').classList.contains('open')) refresh(); }, 2500);
+</script>
+
+</body>
+</html>
